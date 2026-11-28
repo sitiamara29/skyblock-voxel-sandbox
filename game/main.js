@@ -1033,12 +1033,62 @@ void main() {
     return null;
   }
 
+  function aimAtBlock(x, y, z) {
+    const dx = x + 0.5 - player.x;
+    const dy = y + 0.5 - (player.y + EYE_HEIGHT);
+    const dz = z + 0.5 - player.z;
+    yaw = Math.atan2(-dx, -dz);
+    pitch = Math.max(-1.5, Math.min(1.5, Math.atan2(dy, Math.hypot(dx, dz))));
+  }
+
+  function nearestMachine() {
+    let best = null;
+    let bestDistance = Infinity;
+    for (let y = 0; y < H; y++) {
+      for (let z = 0; z < D; z++) {
+        for (let x = 0; x < W; x++) {
+          if (world[index(x, y, z)] !== MACHINE) continue;
+          const distance =
+            (x + 0.5 - player.x) * (x + 0.5 - player.x) +
+            (y + 0.5 - player.y) * (y + 0.5 - player.y) +
+            (z + 0.5 - player.z) * (z + 0.5 - player.z);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            best = { x, y, z };
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  // The path a left click takes on a machine block: aim at a machine, then run the activation that
+  // sends the coins out. With no machine on the island yet it builds one ahead first.
+  function startCoins() {
+    const hit = pick();
+    if (hit && hit.type === MACHINE) {
+      activateMachine(hit.x, hit.y, hit.z);
+      return { x: hit.x, y: hit.y, z: hit.z, placed: false };
+    }
+    let placed = false;
+    let target = nearestMachine();
+    if (!target) {
+      target = placeMachineNearby();
+      placed = target !== null;
+    }
+    if (!target) return null;
+    aimAtBlock(target.x, target.y, target.z);
+    activateMachine(target.x, target.y, target.z);
+    return { x: target.x, y: target.y, z: target.z, placed };
+  }
+
   window.__isa = {
     update: (dt) => update(typeof dt === 'number' && dt > 0 ? dt : 1 / 60),
     renderOnce: () => render(performance.now()),
     breakBlock: breakAhead,
     placeMachine: placeMachineNearby,
     goSwim: teleportToPool,
+    startCoins,
     getState: () => ({ x: player.x, y: player.y, z: player.z, fpsHint: 'ok' }),
   };
 
