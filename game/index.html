@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isle Invent</title>
+<style>
+  :root { color-scheme: dark; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1622; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #eaf2ff;
+    -webkit-font-smoothing: antialiased;
+  }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; width: 18px; height: 18px;
+    margin: -9px 0 0 -9px; pointer-events: none; opacity: 0.85;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ""; position: absolute; background: #ffffff;
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.7);
+  }
+  #crosshair::before { left: 8px; top: 1px; width: 2px; height: 16px; }
+  #crosshair::after { top: 8px; left: 1px; height: 2px; width: 16px; }
+
+  #hint {
+    position: fixed; left: 50%; top: calc(50% + 26px); transform: translateX(-50%);
+    font-size: 13px; letter-spacing: 0.3px; color: #fff3cf; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+    pointer-events: none; white-space: nowrap;
+  }
+
+  #palette {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 7px; border-radius: 12px;
+    background: rgba(8, 16, 26, 0.62); backdrop-filter: blur(6px);
+    border: 1px solid rgba(180, 210, 240, 0.16);
+  }
+  .slot {
+    display: flex; align-items: center; gap: 7px; padding: 6px 10px 6px 7px;
+    border: 1px solid transparent; border-radius: 8px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.05); color: #dce8f6;
+    font: inherit; font-size: 12px; letter-spacing: 0.2px;
+  }
+  .slot:hover { background: rgba(255, 255, 255, 0.12); }
+  .slot.is-selected { border-color: #ffd479; background: rgba(255, 212, 121, 0.16); color: #fff6df; }
+  .key { font-size: 10px; opacity: 0.6; min-width: 8px; }
+  .chip { width: 13px; height: 13px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
+  .chip-grass { background: linear-gradient(#6da54a 0 38%, #7b5a3a 38% 100%); }
+  .chip-dirt { background: #7b5a3a; }
+  .chip-stone { background: #8b8d94; }
+  .chip-wood { background: linear-gradient(#a87a45 0 30%, #6d4a2b 30% 100%); }
+  .chip-leaves { background: #3f8a3a; }
+  .chip-machine { background: linear-gradient(#f2b134 0 40%, #4c5a73 40% 100%); }
+
+  #timer {
+    position: fixed; right: 18px; top: 16px; padding: 8px 14px; border-radius: 10px;
+    font-size: 13px; letter-spacing: 0.4px; color: #ffe9b0;
+    background: rgba(8, 16, 26, 0.66); border: 1px solid rgba(255, 212, 121, 0.35);
+  }
+
+  #overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 35%, rgba(16, 32, 50, 0.55), rgba(5, 10, 18, 0.88));
+    backdrop-filter: blur(3px);
+  }
+  .card {
+    width: min(560px, calc(100vw - 48px)); padding: 30px 32px 26px; border-radius: 18px;
+    background: rgba(12, 22, 34, 0.92); border: 1px solid rgba(170, 205, 240, 0.2);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  }
+  .eyebrow {
+    margin: 0 0 6px; font-size: 11px; letter-spacing: 2.4px; text-transform: uppercase;
+    color: #8fb8dc;
+  }
+  h1 { margin: 0 0 10px; font-size: 40px; letter-spacing: -0.5px; font-weight: 650; }
+  .lede { margin: 0 0 18px; font-size: 15px; line-height: 1.5; color: #bfd2e6; }
+  .keys {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px;
+    font-size: 13px; color: #a9c0d6; padding: 14px 0; border-top: 1px solid rgba(170, 205, 240, 0.14);
+  }
+  .keys b { color: #eaf2ff; font-weight: 600; }
+  .prompt {
+    margin: 16px 0 0; font-size: 15px; text-align: center; color: #ffd479; letter-spacing: 0.3px;
+  }
+  #fatal {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: #0d1622; font-size: 16px; text-align: center; padding: 24px;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Isle Invent: a floating sky island of grass, dirt, stone, wood and leaves you can break and build on"></canvas>
+<div id="crosshair" aria-hidden="true"></div>
+<div id="hint" role="status" aria-live="polite"></div>
+<div id="timer" hidden>Coin machine active: 30s</div>
+<div id="palette" role="toolbar" aria-label="Block selection">
+  <button type="button" class="slot is-selected" data-block="1"><span class="key">1</span><span class="chip chip-grass"></span>Grass</button>
+  <button type="button" class="slot" data-block="2"><span class="key">2</span><span class="chip chip-dirt"></span>Dirt</button>
+  <button type="button" class="slot" data-block="3"><span class="key">3</span><span class="chip chip-stone"></span>Stone</button>
+  <button type="button" class="slot" data-block="4"><span class="key">4</span><span class="chip chip-wood"></span>Wood</button>
+  <button type="button" class="slot" data-block="5"><span class="key">5</span><span class="chip chip-leaves"></span>Leaves</button>
+  <button type="button" class="slot" data-block="6"><span class="key">6</span><span class="chip chip-machine"></span>Machine</button>
+</div>
+<div id="overlay">
+  <div class="card">
+    <p class="eyebrow">Floating sky-island sandbox</p>
+    <h1>Isle Invent</h1>
+    <p class="lede">Dig, build and set a coin machine running on a small voxel island that floats above the clouds.</p>
+    <div class="keys">
+      <div><b>WASD</b> walk</div>
+      <div><b>Mouse</b> look</div>
+      <div><b>Space</b> jump or swim up</div>
+      <div><b>Shift</b> sprint</div>
+      <div><b>Left click</b> break a block</div>
+      <div><b>Right click</b> place a block</div>
+      <div><b>1-5</b> select a block</div>
+      <div><b>6</b> coin machine</div>
+    </div>
+    <p class="prompt" id="prompt">Click to play</p>
+  </div>
+</div>
+<div id="fatal" hidden><p>This game needs WebGL2, which this browser did not provide.</p></div>
+<script src="./main.js"></script>
+</body>
+</html>
