@@ -21,7 +21,9 @@ const dossier = {
     'Isle Invent drops you on a procedurally generated floating island built from five block types: grass, dirt, ' +
     'stone, wood and leaves, with a spring-fed pool you can swim in. Break any block with a click and place the ' +
     'selected one with a right-click. Place a coin machine block and click it to send a ring of golden cubes ' +
-    'orbiting the island for thirty seconds. Everything is drawn in plain WebGL2 with no libraries.',
+    'orbiting the island for thirty seconds. The twist is the coin machine itself, a block you build and switch on, ' +
+    'while the spring-fed pool slows your fall so you can swim out of the water and back onto the grass. ' +
+    'Everything is drawn in plain WebGL2 with no libraries.',
   files: [{ path: 'game/index.html', purpose: 'the game page' }],
   controls: ['WASD move', 'mouse look', 'click break', 'right-click place', '1-5 select block'],
 };
