@@ -22,9 +22,14 @@
   const LEAVES = 5;
   const MACHINE = 6;
   const WATER = 7;
+  const TORCH = 8;
 
-  const SOLID = [0, 1, 1, 1, 1, 1, 1, 0];
-  const BLOCK_NAMES = { 1: 'Grass', 2: 'Dirt', 3: 'Stone', 4: 'Wood', 5: 'Leaves', 6: 'Coin machine' };
+  const SOLID = [0, 1, 1, 1, 1, 1, 1, 0, 1];
+  const BLOCK_NAMES = { 1: 'Grass', 2: 'Dirt', 3: 'Stone', 4: 'Wood', 5: 'Leaves', 6: 'Coin machine', 8: 'Torch' };
+
+  // Hotbar order: the seven numbers on the keyboard map to these block types. The torch is slot 7
+  // even though its block id is 8, because 7 is taken by water in the world array.
+  const HOTBAR = [GRASS, DIRT, STONE, WOOD, LEAVES, MACHINE, TORCH];
 
   const world = new Uint8Array(W * H * D);
   const index = (x, y, z) => (y * D + z) * W + x;
@@ -204,6 +209,7 @@
       if (face === 3) return [0.2, 0.24, 0.32];
       return [0.3, 0.36, 0.47];
     }
+    if (type === TORCH) return [0.45, 0.3, 0.16];
     return face === 2 ? [0.26, 0.58, 0.76] : [0.16, 0.44, 0.64];
   }
 
@@ -221,14 +227,98 @@
     }
   }
 
+  function pushQuad(out, a, b, c, d, color) {
+    out.push(
+      a[0], a[1], a[2], color[0], color[1], color[2],
+      b[0], b[1], b[2], color[0], color[1], color[2],
+      c[0], c[1], c[2], color[0], color[1], color[2],
+      a[0], a[1], a[2], color[0], color[1], color[2],
+      c[0], c[1], c[2], color[0], color[1], color[2],
+      d[0], d[1], d[2], color[0], color[1], color[2]
+    );
+  }
+
+  // Axis-aligned box with one shade per face, used for the torch post and its flame. Culling is off,
+  // so winding only needs to be consistent enough to look right.
+  function pushCuboid(out, x0, y0, z0, x1, y1, z1, color, shaded) {
+    const shades = shaded ? [0.84, 0.72, 1.0, 0.5, 0.9, 0.66] : [1, 1, 1, 1, 1, 1];
+    const face = (i, a, b, c, d) => {
+      const s = shades[i];
+      pushQuad(out, a, b, c, d, [color[0] * s, color[1] * s, color[2] * s]);
+    };
+    face(0, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]);
+    face(1, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+    face(2, [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]);
+    face(3, [x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]);
+    face(4, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+    face(5, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]);
+  }
+
+  // A torch is drawn as a slim post with a bright cube of flame sitting on top. The flame is left
+  // unshaded so it reads as a light source rather than another lit block.
+  function pushTorch(out, x, y, z) {
+    const cx = x + 0.5;
+    const cz = z + 0.5;
+    pushCuboid(out, cx - 0.085, y, cz - 0.085, cx + 0.085, y + 0.7, cz + 0.085, [0.45, 0.3, 0.16], true);
+    pushCuboid(out, cx - 0.16, y + 0.7, cz - 0.16, cx + 0.16, y + 1.03, cz + 0.16, [1.0, 0.85, 0.4], false);
+  }
+
+  // ---------------------------------------------------------------- torch light
+
+  const TORCH_REACH = 7.5;
+  let torchLights = [];
+
+  function collectTorchLights() {
+    const lights = [];
+    for (let y = 0; y < H; y++) {
+      for (let z = 0; z < D; z++) {
+        for (let x = 0; x < W; x++) {
+          if (world[index(x, y, z)] === TORCH) lights.push([x + 0.5, y + 0.85, z + 0.5]);
+        }
+      }
+    }
+    return lights;
+  }
+
+  // 1 at the flame and 0 at the edge of the reach, squared so the falloff curves like light instead
+  // of ending on a hard sphere.
+  function torchWarmth(cx, cy, cz) {
+    let warm = 0;
+    for (let i = 0; i < torchLights.length; i++) {
+      const l = torchLights[i];
+      const d = Math.hypot(cx - l[0], cy - l[1], cz - l[2]);
+      if (d >= TORCH_REACH) continue;
+      const f = 1 - d / TORCH_REACH;
+      const value = f * f;
+      if (value > warm) warm = value;
+    }
+    return warm;
+  }
+
+  // Brighten a face and pull it towards a warm hue, most strongly next to the flame.
+  function torchLit(color, warm) {
+    if (warm <= 0) return color;
+    const gain = 1 + warm * 0.95;
+    return [
+      Math.min(1.45, color[0] * gain + warm * 0.3),
+      Math.min(1.45, color[1] * gain + warm * 0.14),
+      Math.min(1.45, color[2] * gain),
+    ];
+  }
+
   function buildTerrainMesh() {
     const solid = [];
     const water = [];
+    torchLights = collectTorchLights();
     for (let y = 0; y < H; y++) {
       for (let z = 0; z < D; z++) {
         for (let x = 0; x < W; x++) {
           const type = world[index(x, y, z)];
           if (type === AIR) continue;
+          if (type === TORCH) {
+            pushTorch(solid, x, y, z);
+            continue;
+          }
           if (type === WATER) {
             for (let f = 0; f < 6; f++) {
               const n = FACES[f].n;
@@ -240,8 +330,14 @@
           for (let f = 0; f < 6; f++) {
             const n = FACES[f].n;
             const neighbour = block(x + n[0], y + n[1], z + n[2]);
-            if (neighbour !== AIR && neighbour !== WATER) continue;
-            pushFace(solid, x, y, z, f, faceColor(type, f, x, y, z));
+            // A torch is see-through around its post, so faces behind it still need drawing.
+            if (neighbour !== AIR && neighbour !== WATER && neighbour !== TORCH) continue;
+            const warm = torchWarmth(
+              x + 0.5 + n[0] * 0.5,
+              y + 0.5 + n[1] * 0.5,
+              z + 0.5 + n[2] * 0.5
+            );
+            pushFace(solid, x, y, z, f, torchLit(faceColor(type, f, x, y, z), warm));
           }
         }
       }
@@ -837,7 +933,7 @@ void main() {
     if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
     keys[event.code] = true;
     const digit = event.code.startsWith('Digit') ? Number(event.code.slice(5)) : 0;
-    if (digit >= 1 && digit <= 6) selectBlock(digit);
+    if (digit >= 1 && digit <= HOTBAR.length) selectBlock(HOTBAR[digit - 1]);
   });
 
   window.addEventListener('keyup', (event) => {

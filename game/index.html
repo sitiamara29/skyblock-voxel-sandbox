@@ -54,6 +54,7 @@
   .chip-wood { background: linear-gradient(#a87a45 0 30%, #6d4a2b 30% 100%); }
   .chip-leaves { background: #3f8a3a; }
   .chip-machine { background: linear-gradient(#f2b134 0 40%, #4c5a73 40% 100%); }
+  .chip-torch { background: linear-gradient(#ffe6a1 0 34%, #6b4a28 34% 100%); }
 
   #timer {
     position: fixed; right: 18px; top: 16px; padding: 8px 14px; border-radius: 10px;
@@ -104,6 +105,7 @@
   <button type="button" class="slot" data-block="4"><span class="key">4</span><span class="chip chip-wood"></span>Wood</button>
   <button type="button" class="slot" data-block="5"><span class="key">5</span><span class="chip chip-leaves"></span>Leaves</button>
   <button type="button" class="slot" data-block="6"><span class="key">6</span><span class="chip chip-machine"></span>Machine</button>
+  <button type="button" class="slot" data-block="8"><span class="key">7</span><span class="chip chip-torch"></span>Torch</button>
 </div>
 <div id="overlay">
   <div class="card">
@@ -119,6 +121,7 @@
       <div><b>Right click</b> place a block</div>
       <div><b>1-5</b> select a block</div>
       <div><b>6</b> coin machine</div>
+      <div><b>7</b> torch</div>
     </div>
     <p class="prompt" id="prompt">Click to play</p>
   </div>

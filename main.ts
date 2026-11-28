@@ -23,6 +23,8 @@ const dossier = {
     'selected one with a right-click. Place a coin machine block and click it to send a ring of golden cubes ' +
     'orbiting the island for thirty seconds. The twist is the coin machine itself, a block you build and switch on, ' +
     'while the spring-fed pool slows your fall so you can swim out of the water and back onto the grass. ' +
+    'A torch in the seventh hotbar slot plants a slim wooden post topped by a small glowing flame cube, ' +
+    'and its warm light brightens the nearby block faces, fading with distance from the flame. ' +
     'Everything is drawn in plain WebGL2 with no libraries.',
   files: [{ path: 'game/index.html', purpose: 'the game page' }],
   controls: ['WASD move', 'mouse look', 'click break', 'right-click place', '1-5 select block'],
