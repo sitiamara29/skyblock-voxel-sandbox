@@ -10,7 +10,7 @@ The game is plain JavaScript and WebGL2 with no libraries, no build step and no 
 
 ## How to run it
 
-Open `game/index.html` directly in a modern desktop browser (WebGL2 required).
+Point a modern desktop browser with WebGL2 support at `game/index.html` and the island loads straight from disk.
 
 If your browser blocks something when opening the file from disk, serve the repository root instead and visit `/game/`:
 
