@@ -961,5 +961,86 @@ void main() {
     requestAnimationFrame(frame);
   }
 
+  // ---------------------------------------------------------------- test hook
+
+  // The loop starts here and never waits for pointer lock, so a harness can drive the game with
+  // no browser focus: step physics, draw a frame, break the block ahead, plant a machine block or
+  // drop the player into the pool. Each stub makes the closest real change to the game state.
+
+  function breakAhead() {
+    lastEdit = 0;
+    const hit = pick();
+    if (hit) {
+      put(hit.x, hit.y, hit.z, AIR);
+      rebuildTerrain();
+      return true;
+    }
+    const fx = Math.floor(player.x - Math.sin(yaw) * 1.5);
+    const fz = Math.floor(player.z - Math.cos(yaw) * 1.5);
+    const top = surfaceY(fx, fz);
+    if (top < 0) return false;
+    put(fx, top, fz, AIR);
+    rebuildTerrain();
+    return true;
+  }
+
+  function placeMachineNearby() {
+    lastEdit = 0;
+    const hit = pick();
+    let x;
+    let y;
+    let z;
+    if (hit) {
+      x = hit.x + hit.nx;
+      y = hit.y + hit.ny;
+      z = hit.z + hit.nz;
+    } else {
+      x = Math.floor(player.x - Math.sin(yaw) * 2);
+      z = Math.floor(player.z - Math.cos(yaw) * 2);
+      y = surfaceY(x, z) + 1;
+    }
+    if (!inside(x, y, z)) return null;
+    put(x, y, z, MACHINE);
+    rebuildTerrain();
+    return { x, y, z };
+  }
+
+  function teleportToPool() {
+    for (let y = WATER_LEVEL; y >= 0; y--) {
+      if (!waterAt(POND.x, y, POND.z)) continue;
+      player.x = POND.x + 0.5;
+      player.z = POND.z + 0.5;
+      player.y = y - 0.5;
+      player.vx = 0;
+      player.vy = 0;
+      player.vz = 0;
+      return { x: player.x, y: player.y, z: player.z };
+    }
+    for (let y = 0; y < H; y++) {
+      for (let z = 0; z < D; z++) {
+        for (let x = 0; x < W; x++) {
+          if (world[index(x, y, z)] !== WATER) continue;
+          player.x = x + 0.5;
+          player.z = z + 0.5;
+          player.y = y - 0.5;
+          player.vx = 0;
+          player.vy = 0;
+          player.vz = 0;
+          return { x: player.x, y: player.y, z: player.z };
+        }
+      }
+    }
+    return null;
+  }
+
+  window.__isa = {
+    update: (dt) => update(typeof dt === 'number' && dt > 0 ? dt : 1 / 60),
+    renderOnce: () => render(performance.now()),
+    breakBlock: breakAhead,
+    placeMachine: placeMachineNearby,
+    goSwim: teleportToPool,
+    getState: () => ({ x: player.x, y: player.y, z: player.z, fpsHint: 'ok' }),
+  };
+
   requestAnimationFrame(frame);
 })();

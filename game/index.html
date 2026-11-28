@@ -61,29 +61,30 @@
     background: rgba(8, 16, 26, 0.66); border: 1px solid rgba(255, 212, 121, 0.35);
   }
 
+  /* The island is visible from the first frame; this panel only holds the controls, and pointer
+     lock is needed for mouse-look alone. */
   #overlay {
-    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 35%, rgba(16, 32, 50, 0.55), rgba(5, 10, 18, 0.88));
-    backdrop-filter: blur(3px);
+    position: fixed; inset: 0; display: flex; align-items: flex-start; justify-content: flex-start;
+    padding: 22px; pointer-events: none;
   }
   .card {
-    width: min(560px, calc(100vw - 48px)); padding: 30px 32px 26px; border-radius: 18px;
-    background: rgba(12, 22, 34, 0.92); border: 1px solid rgba(170, 205, 240, 0.2);
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    pointer-events: auto; width: min(440px, calc(100vw - 44px)); padding: 22px 24px 18px;
+    border-radius: 16px; background: rgba(12, 22, 34, 0.88);
+    border: 1px solid rgba(170, 205, 240, 0.2); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   }
   .eyebrow {
     margin: 0 0 6px; font-size: 11px; letter-spacing: 2.4px; text-transform: uppercase;
     color: #8fb8dc;
   }
-  h1 { margin: 0 0 10px; font-size: 40px; letter-spacing: -0.5px; font-weight: 650; }
-  .lede { margin: 0 0 18px; font-size: 15px; line-height: 1.5; color: #bfd2e6; }
+  h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.4px; font-weight: 650; }
+  .lede { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: #bfd2e6; }
   .keys {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px;
-    font-size: 13px; color: #a9c0d6; padding: 14px 0; border-top: 1px solid rgba(170, 205, 240, 0.14);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px;
+    font-size: 12px; color: #a9c0d6; padding: 10px 0; border-top: 1px solid rgba(170, 205, 240, 0.14);
   }
   .keys b { color: #eaf2ff; font-weight: 600; }
   .prompt {
-    margin: 16px 0 0; font-size: 15px; text-align: center; color: #ffd479; letter-spacing: 0.3px;
+    margin: 10px 0 0; font-size: 14px; text-align: center; color: #ffd479; letter-spacing: 0.3px;
   }
   #fatal {
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
